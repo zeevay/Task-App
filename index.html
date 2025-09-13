@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>برنامه مدیریت تسک‌ها</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .task-item { transition: all 0.2s ease; }
+        .task-item:hover { transform: scale(1.01); }
+        .sidebar-item { transition: all 0.2s ease; }
+        .sidebar-item:hover { background-color: #f3f4f6; }
+        .sidebar-item.active { background-color: #ede9fe; color: #8B5CF6; }
+        .priority-high { color: #b91c1c; background: #fee2e2; }
+        .priority-medium { color: #b45309; background: #fef3c7; }
+        .priority-low { color: #047857; background: #d1fae5; }
+        .category-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <div class="h-screen flex">
+        <div class="w-64 bg-white border-r border-gray-200 flex flex-col">
+            <div class="p-6 border-b">
+                <h1 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+                    <i class="fas fa-list-check text-purple-600"></i>
+                    MyTasks
+                </h1>
+            </div>
+            <div class="flex-1 overflow-y-auto">
+                <div class="p-4">
+                    <h2 class="text-sm font-semibold text-gray-500 uppercase mb-3">فیلترها</h2>
+                    <nav id="filterNav" class="space-y-1">
+                        <button class="sidebar-item w-full flex justify-between px-3 py-2 rounded text-sm" data-filter="all">
+                            <span><i class="fas fa-layer-group mr-2"></i> همه</span>
+                            <span id="count-all" class="px-2 bg-gray-100 rounded-full">0</span>
+                        </button>
+                        <button class="sidebar-item w-full flex justify-between px-3 py-2 rounded text-sm" data-filter="active">
+                            <span><i class="fas fa-hourglass-half mr-2"></i> در حال انجام</span>
+                            <span id="count-active" class="px-2 bg-gray-100 rounded-full">0</span>
+                        </button>
+                        <button class="sidebar-item w-full flex justify-between px-3 py-2 rounded text-sm" data-filter="completed">
+                            <span><i class="fas fa-check mr-2"></i> انجام شده</span>
+                            <span id="count-completed" class="px-2 bg-gray-100 rounded-full">0</span>
+                        </button>
+                    </nav>
+                </div>
+                <div class="p-4 border-t border-gray-200">
+                    <h2 class="text-sm font-semibold text-gray-500 uppercase mb-3">دسته‌بندی‌ها</h2>
+                    <nav id="categoryNav" class="space-y-1">
+                        <button class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded text-sm" data-category="all">
+                            <i class="fas fa-tag w-4 h-4 text-gray-400"></i> همه دسته‌ها
+                        </button>
+                        <button class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded text-sm" data-category="work">
+                            <span class="category-dot" style="background-color: #8B5CF6;"></span> کار
+                        </button>
+                        <button class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded text-sm" data-category="personal">
+                            <span class="category-dot" style="background-color: #10B981;"></span> شخصی
+                        </button>
+                        <button class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded text-sm" data-category="shopping">
+                            <span class="category-dot" style="background-color: #F59E0B;"></span> خرید
+                        </button>
+                        <button class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded text-sm" data-category="health">
+                            <span class="category-dot" style="background-color: #DB2777;"></span> سلامتی
+                        </button>
+                    </nav>
+                </div>
+            </div>
+        </div>
+        <div class="flex-1 flex flex-col">
+            <div class="bg-white border-b p-6">
+                <div class="mb-4 max-w-md">
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" id="searchInput" placeholder="جستجوی تسک..." class="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"/>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center">
+                    <h1 class="text-2xl font-bold text-gray-900" id="pageTitle">تمام تسک‌ها</h1>
+                    <button id="newTaskBtn" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                        <i class="fas fa-plus mr-1"></i> تسک جدید
+                    </button>
+                </div>
+            </div>
+            <div id="taskList" class="flex-1 p-6 space-y-3 overflow-y-auto"></div>
+            <div id="emptyState" class="text-center py-10 text-gray-500 hidden">
+                <div class="text-4xl mb-2">✅</div>
+                <p>تسکی پیدا نشد!</p>
+                <p id="emptyMessage">اولین تسک خودت را بساز!</p>
+            </div>
+        </div>
+    </div>
+    <div id="taskModal" class="fixed inset-0 bg-black bg-opacity-40 hidden flex items-center justify-center">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 p-6">
+            <h2 class="text-lg font-semibold mb-4" id="modalTitle">تسک جدید</h2>
+            <form id="taskForm" class="space-y-3">
+                <input type="text" id="taskTitle" placeholder="عنوان..." required class="w-full border rounded p-2 focus:ring-2 focus:ring-purple-500"/>
+                <textarea id="taskDescription" rows="3" placeholder="توضیحات..." class="w-full border rounded p-2 focus:ring-2 focus:ring-purple-500"></textarea>
+                <div class="flex gap-3">
+                    <select id="taskPriority" class="w-1/2 border rounded p-2">
+                        <option value="low">کم</option>
+                        <option value="medium">متوسط</option>
+                        <option value="high">زیاد</option>
+                    </select>
+                    <select id="taskCategory" class="w-1/2 border rounded p-2">
+                        <option value="work">کار</option>
+                        <option value="personal">شخصی</option>
+                        <option value="shopping">خرید</option>
+                        <option value="health">سلامتی</option>
+                    </select>
+                </div>
+                <input type="date" id="taskDueDate" class="w-full border rounded p-2"/>
+                <div class="flex gap-3 pt-4">
+                    <button type="button" id="cancelBtn" class="flex-1 px-4 py-2 bg-gray-100 rounded-md hover:bg-gray-200">انصراف</button>
+                    <button type="submit" id="submitBtn" class="flex-1 px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700">ایجاد تسک</button>
+                </div>
+            </form>
+        </div>
+    </div>
+        <div class="text-xs text-gray-400 fixed bottom-2 right-2">Performed By Zahra Roshan</div>
+    <script src="app.js"></script>
+</body>
+</html>
